@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>籃球錦標賽報名系統</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-icon">🏀</div>
+    <div class="header-text">
+      <h1>籃球錦標賽報名系統</h1>
+      <p>Basketball Tournament Registration System</p>
+    </div>
+  </div>
+</header>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <h2>立即報名參賽！</h2>
+  <p>填寫以下表單完成隊伍報名，報名成功後將獲得專屬報名編號</p>
+</section>
+
+<!-- ── Main Form ── -->
+<main class="main-content">
+  <div id="alertBox" class="alert alert-danger"></div>
+
+  <form id="registrationForm" novalidate>
+
+    <!-- 1. 隊伍基本資料 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏆</span> 隊伍基本資料</div>
+
+      <div class="form-group">
+        <label>隊伍名稱 <span class="required">*</span></label>
+        <input type="text" id="teamName" class="form-control"
+               placeholder="請輸入隊伍名稱" maxlength="50" />
+        <div class="error-msg" id="err-teamName">請輸入隊伍名稱</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>競賽組別 <span class="required">*</span></label>
+          <div class="option-group" id="categoryGroup">
+            <label class="option-btn selected" data-value="3v3">
+              <input type="radio" name="category" value="3v3" checked /> 3 對 3
+            </label>
+            <label class="option-btn" data-value="5v5">
+              <input type="radio" name="category" value="5v5" /> 5 對 5
+            </label>
+          </div>
+          <div class="error-msg" id="err-category">請選擇競賽組別</div>
+        </div>
+
+        <div class="form-group">
+          <label>年齡組別 <span class="required">*</span></label>
+          <select id="ageGroup" class="form-control">
+            <option value="">-- 請選擇 --</option>
+            <option value="U18">U18（18歲以下）</option>
+            <option value="U21">U21（21歲以下）</option>
+            <option value="Open">公開組（Open）</option>
+            <option value="Masters35">壯年組（Masters 35+）</option>
+          </select>
+          <div class="error-msg" id="err-ageGroup">請選擇年齡組別</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 隊長資料 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">👤</span> 隊長資料</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>隊長姓名 <span class="required">*</span></label>
+          <input type="text" id="captainName" class="form-control"
+                 placeholder="請輸入姓名" maxlength="30" />
+          <div class="error-msg" id="err-captainName">請輸入隊長姓名</div>
+        </div>
+
+        <div class="form-group">
+          <label>聯絡電話 <span class="required">*</span></label>
+          <input type="tel" id="captainPhone" class="form-control"
+                 placeholder="例：0912-345-678" maxlength="20" />
+          <div class="error-msg" id="err-captainPhone">請輸入有效電話號碼</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>電子郵件 <span class="required">*</span></label>
+        <input type="email" id="captainEmail" class="form-control"
+               placeholder="example@email.com" maxlength="100" />
+        <div class="error-msg" id="err-captainEmail">請輸入有效的電子郵件</div>
+      </div>
+    </div>
+
+    <!-- 3. 球員名單 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">👥</span> 球員名單</div>
+
+      <div class="form-group">
+        <label>球員人數 <span class="required">*</span>
+          <span class="count-hint">（5 至 12 人）</span>
+        </label>
+        <div class="count-selector">
+          <input type="number" id="playerCount" class="form-control"
+                 value="5" min="5" max="12" style="width:100px;" />
+        </div>
+        <div class="error-msg" id="err-playerCount">人數需在 5～12 之間</div>
+      </div>
+
+      <div id="playersContainer"></div>
+      <div class="error-msg" id="err-players">請填寫所有球員資料</div>
+    </div>
+
+    <!-- 4. 條款同意 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> 報名須知與條款</div>
+
+      <ul style="color:#555;font-size:0.88rem;padding-left:18px;margin-bottom:16px;line-height:2;">
+        <li>報名完成後恕不接受退換報名資料，如需修改請聯繫主辦單位。</li>
+        <li>參賽球員須持有效身分證件，賽前可能進行資格審核。</li>
+        <li>主辦單位保留賽程調整之權利，如有異動將另行通知。</li>
+        <li>賽事期間如發生意外，主辦單位不負傷害賠償責任，請自備運動意外保險。</li>
+        <li>報名費用依官方公告為準，繳費後不予退還。</li>
+      </ul>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="agreeTerms" />
+          <span>我已閱讀並同意上述報名須知與活動條款，且所填資料均為正確無誤。<span class="required">*</span></span>
+        </label>
+        <div class="error-msg" id="err-terms">請勾選同意條款後再送出</div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button type="submit" class="btn-submit" id="submitBtn">
+      送出報名
+    </button>
+
+  </form>
+</main>
+
+<!-- ── Success Overlay ── -->
+<div id="successOverlay">
+  <div class="success-card">
+    <div class="success-icon">🏆</div>
+    <h2>報名成功！</h2>
+    <p>感謝您的報名，您的報名編號為：</p>
+    <div class="reg-number" id="displayRegNumber">BKT-2026-0001</div>
+    <p style="font-size:0.85rem;color:#888;">請妥善保存此編號以供後續查詢使用</p>
+    <button class="btn-close-success" onclick="closeSuccess()">確認關閉</button>
+  </div>
+</div>
+
+<!-- ── Footer ── -->
+<footer class="site-footer">
+  <p>© 2026 籃球錦標賽報名系統　|　如有問題請聯繫主辦單位</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   Global state
+═══════════════════════════════════════════════════════════ */
+let selectedCategory = '3v3';
+const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+/* ═══════════════════════════════════════════════════════════
+   Category option buttons
+═══════════════════════════════════════════════════════════ */
+document.querySelectorAll('#categoryGroup .option-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#categoryGroup .option-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedCategory = btn.dataset.value;
+    btn.querySelector('input').checked = true;
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════
+   Player count → generate player rows
+═══════════════════════════════════════════════════════════ */
+const playerCountInput = document.getElementById('playerCount');
+const playersContainer = document.getElementById('playersContainer');
+
+function buildPlayerRows(count) {
+  count = Math.min(12, Math.max(5, parseInt(count) || 5));
+  playersContainer.innerHTML = '';
+
+  for (let i = 1; i <= count; i++) {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <div class="player-num">${i}</div>
+      <div class="player-fields">
+        <input type="text" class="form-control player-name"
+               placeholder="球員 ${i} 姓名" maxlength="30"
+               data-index="${i}" />
+        <select class="form-control player-tshirt" data-index="${i}">
+          <option value="">T-Shirt 尺寸</option>
+          ${TSHIRT_SIZES.map(s => `<option value="${s}">${s}</option>`).join('')}
+        </select>
+      </div>
+      <div></div>
+    `;
+    playersContainer.appendChild(row);
+  }
+}
+
+playerCountInput.addEventListener('change', () => {
+  let v = parseInt(playerCountInput.value);
+  if (v < 5)  { v = 5;  playerCountInput.value = 5; }
+  if (v > 12) { v = 12; playerCountInput.value = 12; }
+  buildPlayerRows(v);
+});
+
+playerCountInput.addEventListener('input', () => {
+  let v = parseInt(playerCountInput.value);
+  if (!isNaN(v) && v >= 5 && v <= 12) buildPlayerRows(v);
+});
+
+// initial render
+buildPlayerRows(5);
+
+/* ═══════════════════════════════════════════════════════════
+   Helpers
+═══════════════════════════════════════════════════════════ */
+function showError(id, msg) {
+  const el = document.getElementById('err-' + id);
+  if (!el) return;
+  if (msg) { el.textContent = msg; el.classList.add('show'); }
+  else      { el.classList.remove('show'); }
+}
+
+function setFieldError(el, hasError) {
+  if (hasError) el.classList.add('error');
+  else          el.classList.remove('error');
+}
+
+function clearAllErrors() {
+  document.querySelectorAll('.error-msg').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('.form-control').forEach(e => e.classList.remove('error'));
+  document.getElementById('alertBox').classList.remove('show');
+}
+
+function showAlert(msg) {
+  const box = document.getElementById('alertBox');
+  box.textContent = msg;
+  box.classList.add('show');
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Form validation
+═══════════════════════════════════════════════════════════ */
+function validateForm() {
+  clearAllErrors();
+  let valid = true;
+
+  const teamName = document.getElementById('teamName');
+  if (!teamName.value.trim() || teamName.value.trim().length < 2) {
+    showError('teamName', '隊伍名稱至少需要 2 個字元');
+    setFieldError(teamName, true);
+    valid = false;
+  }
+
+  if (!selectedCategory) {
+    showError('category', '請選擇競賽組別');
+    valid = false;
+  }
+
+  const ageGroup = document.getElementById('ageGroup');
+  if (!ageGroup.value) {
+    showError('ageGroup', '請選擇年齡組別');
+    setFieldError(ageGroup, true);
+    valid = false;
+  }
+
+  const captainName = document.getElementById('captainName');
+  if (!captainName.value.trim() || captainName.value.trim().length < 2) {
+    showError('captainName', '請輸入隊長姓名（至少 2 個字元）');
+    setFieldError(captainName, true);
+    valid = false;
+  }
+
+  const captainPhone = document.getElementById('captainPhone');
+  if (!captainPhone.value.trim() || !/^[0-9\-+\s]{7,15}$/.test(captainPhone.value.trim())) {
+    showError('captainPhone', '請輸入有效的電話號碼');
+    setFieldError(captainPhone, true);
+    valid = false;
+  }
+
+  const captainEmail = document.getElementById('captainEmail');
+  if (!captainEmail.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(captainEmail.value.trim())) {
+    showError('captainEmail', '請輸入有效的電子郵件地址');
+    setFieldError(captainEmail, true);
+    valid = false;
+  }
+
+  const playerCount = parseInt(playerCountInput.value);
+  if (isNaN(playerCount) || playerCount < 5 || playerCount > 12) {
+    showError('playerCount', '球員人數須在 5 至 12 之間');
+    setFieldError(playerCountInput, true);
+    valid = false;
+  }
+
+  let playersValid = true;
+  const nameInputs   = playersContainer.querySelectorAll('.player-name');
+  const tshirtInputs = playersContainer.querySelectorAll('.player-tshirt');
+  nameInputs.forEach((input, i) => {
+    if (!input.value.trim()) {
+      setFieldError(input, true);
+      playersValid = false;
+    } else {
+      setFieldError(input, false);
+    }
+    if (!tshirtInputs[i].value) {
+      setFieldError(tshirtInputs[i], true);
+      playersValid = false;
+    } else {
+      setFieldError(tshirtInputs[i], false);
+    }
+  });
+  if (!playersValid) {
+    showError('players', '請填寫所有球員姓名並選擇 T-Shirt 尺寸');
+    valid = false;
+  }
+
+  const agreeTerms = document.getElementById('agreeTerms');
+  if (!agreeTerms.checked) {
+    showError('terms', '請閱讀並勾選同意報名條款');
+    valid = false;
+  }
+
+  return valid;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Form submit
+═══════════════════════════════════════════════════════════ */
+document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!validateForm()) {
+    showAlert('請確認所有必填欄位均已正確填寫後再送出。');
+    return;
+  }
+
+  const nameInputs   = playersContainer.querySelectorAll('.player-name');
+  const tshirtInputs = playersContainer.querySelectorAll('.player-tshirt');
+  const players = Array.from(nameInputs).map((input, i) => ({
+    name:   input.value.trim(),
+    tshirt: tshirtInputs[i].value,
+  }));
+
+  const payload = {
+    teamName:     document.getElementById('teamName').value.trim(),
+    captainName:  document.getElementById('captainName').value.trim(),
+    captainPhone: document.getElementById('captainPhone').value.trim(),
+    captainEmail: document.getElementById('captainEmail').value.trim(),
+    playerCount:  parseInt(playerCountInput.value),
+    players,
+    category:     selectedCategory,
+    ageGroup:     document.getElementById('ageGroup').value,
+  };
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 送出中…';
+
+  try {
+    const res = await fetch('/api/register', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      const details = data.details ? data.details.join('\n• ') : '';
+      showAlert((data.error || '送出失敗') + (details ? '\n• ' + details : ''));
+    } else {
+      document.getElementById('displayRegNumber').textContent = data.regNumber;
+      document.getElementById('successOverlay').classList.add('show');
+      document.getElementById('registrationForm').reset();
+      buildPlayerRows(5);
+      selectedCategory = '3v3';
+      document.querySelectorAll('#categoryGroup .option-btn').forEach((b, i) => {
+        b.classList.toggle('selected', i === 0);
+      });
+    }
+  } catch (err) {
+    showAlert('網路錯誤，請確認伺服器是否正在運行後再試。');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '送出報名';
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════
+   Success overlay
+═══════════════════════════════════════════════════════════ */
+function closeSuccess() {
+  document.getElementById('successOverlay').classList.remove('show');
+  clearAllErrors();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('successOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeSuccess();
+});
+</script>
+</body>
+</html>

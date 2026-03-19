@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm --version)",
+      "Bash(node -e \"const db = require\\(''better-sqlite3''\\)\\('':memory:''\\); db.exec\\(''CREATE TABLE t \\(id INTEGER PRIMARY KEY\\)''\\); console.log\\(''better-sqlite3 OK''\\);\")",
+      "Bash(node -e \"require\\(''./database''\\); console.log\\(''database.js OK''\\);\")",
+      "Bash(node -e \":*)",
+      "Bash(curl -s -X POST http://localhost:3000/api/register -H \"Content-Type: application/json\" -d '{\"\"teamName\"\":\"\"測試隊\"\",\"\"captainName\"\":\"\"王小明\"\",\"\"captainPhone\"\":\"\"0912345678\"\",\"\"captainEmail\"\":\"\"test@test.com\"\",\"\"playerCount\"\":5,\"\"category\"\":\"\"5v5\"\",\"\"ageGroup\"\":\"\"Open\"\",\"\"players\"\":[{\"\"name\"\":\"\"王小明\"\",\"\"tshirt\"\":\"\"L\"\"},{\"\"name\"\":\"\"李大華\"\",\"\"tshirt\"\":\"\"M\"\"},{\"\"name\"\":\"\"陳志偉\"\",\"\"tshirt\"\":\"\"XL\"\"},{\"\"name\"\":\"\"張建國\"\",\"\"tshirt\"\":\"\"L\"\"},{\"\"name\"\":\"\"林俊傑\"\",\"\"tshirt\"\":\"\"M\"\"}]}')",
+      "Bash(node server.js)",
+      "Bash(curl -s http://localhost:3000/api/health)",
+      "Bash(curl -s http://localhost:3000)"
+    ]
+  }
+}

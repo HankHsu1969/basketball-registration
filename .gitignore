@@ -1,0 +1,4 @@
+node_modules/
+basketball.db
+*.db-journal
+.env

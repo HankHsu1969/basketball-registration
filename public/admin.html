@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理後台 — 籃球錦標賽報名系統</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <h1>管理後台登入</h1>
+    <p>籃球錦標賽報名系統 · 後台管理</p>
+
+    <div class="form-group">
+      <label>管理員密碼</label>
+      <input type="password" id="loginPassword" placeholder="請輸入密碼"
+             onkeydown="if(event.key==='Enter') doLogin()" />
+    </div>
+    <button class="btn-login" onclick="doLogin()">登入後台</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     ADMIN APP
+══════════════════════════════════════ -->
+<div id="adminApp">
+
+  <!-- Top Bar -->
+  <nav class="topbar">
+    <div class="topbar-left">
+      <span class="logo">🏀</span>
+      <h1>籃球錦標賽 · 管理後台</h1>
+    </div>
+    <div class="topbar-right">
+      <span id="adminLabel" style="font-size:0.85rem;opacity:0.7;"></span>
+      <button class="btn-logout" onclick="doLogout()">登出</button>
+    </div>
+  </nav>
+
+  <!-- Dashboard -->
+  <div class="dashboard">
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="statTeams">—</div>
+        <div class="stat-label">報名隊伍</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statPlayers">—</div>
+        <div class="stat-label">報名球員</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat3v3">—</div>
+        <div class="stat-label">3v3 隊伍</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat5v5">—</div>
+        <div class="stat-label">5v5 隊伍</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-filters">
+        <select class="filter-select" id="filterCategory" onchange="loadTeams()">
+          <option value="all">所有組別</option>
+          <option value="3v3">3 對 3</option>
+          <option value="5v5">5 對 5</option>
+        </select>
+        <select class="filter-select" id="filterAge" onchange="loadTeams()">
+          <option value="all">所有年齡</option>
+          <option value="U18">U18</option>
+          <option value="U21">U21</option>
+          <option value="Open">公開組</option>
+          <option value="Masters35">壯年組</option>
+        </select>
+        <button class="btn btn-primary" onclick="loadTeams()">🔄 重新整理</button>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn btn-success" onclick="exportCSV()">📥 匯出 CSV</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+      <div class="table-header">
+        <h2>報名隊伍列表</h2>
+        <span class="table-count" id="tableCount"></span>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table id="teamsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>報名編號</th>
+              <th>隊伍名稱</th>
+              <th>隊長</th>
+              <th>聯絡電話</th>
+              <th>組別</th>
+              <th>年齡</th>
+              <th>人數</th>
+              <th>報名時間</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="teamsBody">
+            <tr class="loading-row">
+              <td colspan="10"><span class="spinner"></span> 載入中…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+</div><!-- /adminApp -->
+
+<!-- ── Confirm Delete Modal ── -->
+<div id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <h3>確認刪除</h3>
+    <p id="confirmMsg">確定要刪除這支隊伍嗎？此操作無法還原。</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-confirm-del" id="confirmDelBtn">確認刪除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   Constants / State
+════════════════════════════════════════════════════════ */
+const ADMIN_PASSWORD_KEY = 'bkt_admin_pwd';
+const API_BASE           = '/api/admin';
+let currentPassword      = '';
+let pendingDeleteId      = null;
+let allTeamsData         = [];
+
+/* ════════════════════════════════════════════════════════
+   Toast
+════════════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 3000);
+}
+
+/* ════════════════════════════════════════════════════════
+   Auth
+════════════════════════════════════════════════════════ */
+function doLogin() {
+  const pwd = document.getElementById('loginPassword').value.trim();
+  if (!pwd) {
+    document.getElementById('loginError').textContent = '請輸入密碼';
+    return;
+  }
+  currentPassword = pwd;
+  // Validate by calling API
+  fetch(`${API_BASE}/teams`, {
+    headers: { 'X-Admin-Password': pwd },
+  }).then(res => {
+    if (res.ok) {
+      localStorage.setItem(ADMIN_PASSWORD_KEY, pwd);
+      document.getElementById('loginError').textContent = '';
+      showAdminApp();
+    } else {
+      document.getElementById('loginError').textContent = '密碼錯誤，請重試';
+      currentPassword = '';
+    }
+  }).catch(() => {
+    document.getElementById('loginError').textContent = '無法連線至伺服器';
+    currentPassword = '';
+  });
+}
+
+function doLogout() {
+  localStorage.removeItem(ADMIN_PASSWORD_KEY);
+  currentPassword = '';
+  document.getElementById('adminApp').classList.remove('show');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPassword').value = '';
+}
+
+function showAdminApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').classList.add('show');
+  document.getElementById('adminLabel').textContent = '管理員已登入';
+  loadTeams();
+}
+
+// Auto-login from localStorage
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem(ADMIN_PASSWORD_KEY);
+  if (saved) {
+    currentPassword = saved;
+    fetch(`${API_BASE}/teams`, { headers: { 'X-Admin-Password': saved } })
+      .then(res => {
+        if (res.ok) showAdminApp();
+        else {
+          localStorage.removeItem(ADMIN_PASSWORD_KEY);
+          currentPassword = '';
+        }
+      }).catch(() => { currentPassword = ''; });
+  }
+});
+
+/* ════════════════════════════════════════════════════════
+   Load teams
+════════════════════════════════════════════════════════ */
+async function loadTeams() {
+  const category = document.getElementById('filterCategory').value;
+  const ageGroup = document.getElementById('filterAge').value;
+
+  const params = new URLSearchParams();
+  if (category !== 'all') params.set('category', category);
+  if (ageGroup !== 'all') params.set('ageGroup', ageGroup);
+
+  document.getElementById('teamsBody').innerHTML =
+    '<tr class="loading-row"><td colspan="10"><span class="spinner"></span> 載入中…</td></tr>';
+
+  try {
+    const res  = await fetch(`${API_BASE}/teams?${params}`, {
+      headers: { 'X-Admin-Password': currentPassword },
+    });
+    const data = await res.json();
+
+    if (!res.ok) { showToast(data.error || '載入失敗', 'error'); return; }
+
+    allTeamsData = data.teams;
+    renderTable(data.teams);
+    renderStats(data.stats, data.teams);
+  } catch (err) {
+    showToast('網路錯誤，請重試', 'error');
+    console.error(err);
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   Render stats
+════════════════════════════════════════════════════════ */
+function renderStats(stats, teams) {
+  document.getElementById('statTeams').textContent   = stats.totalTeams;
+  document.getElementById('statPlayers').textContent = stats.totalPlayers;
+
+  const all = allTeamsData.length > 0 ? allTeamsData : teams;
+  // Fetch unfiltered counts (use displayed data as fallback)
+  const c3  = teams.filter(t => t.category === '3v3').length;
+  const c5  = teams.filter(t => t.category === '5v5').length;
+  document.getElementById('stat3v3').textContent = c3;
+  document.getElementById('stat5v5').textContent = c5;
+}
+
+/* ════════════════════════════════════════════════════════
+   Render table
+════════════════════════════════════════════════════════ */
+const AGE_LABELS = { U18: 'U18', U21: 'U21', Open: '公開組', Masters35: '壯年組' };
+
+function renderTable(teams) {
+  const tbody = document.getElementById('teamsBody');
+  document.getElementById('tableCount').textContent = `共 ${teams.length} 支隊伍`;
+
+  if (teams.length === 0) {
+    tbody.innerHTML = `
+      <tr><td colspan="10">
+        <div class="empty-state">
+          <div class="empty-icon">🏀</div>
+          <p>目前沒有符合條件的報名隊伍</p>
+        </div>
+      </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = '';
+  teams.forEach((team, idx) => {
+    const tr = document.createElement('tr');
+    tr.id = `row-${team.id}`;
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><code style="font-size:0.8rem;">${escHtml(team.reg_number)}</code></td>
+      <td><strong>${escHtml(team.team_name)}</strong></td>
+      <td>${escHtml(team.captain_name)}</td>
+      <td>${escHtml(team.captain_phone)}</td>
+      <td><span class="badge badge-${team.category}">${team.category}</span></td>
+      <td><span class="badge badge-${team.age_group}">${AGE_LABELS[team.age_group] || team.age_group}</span></td>
+      <td style="text-align:center;">${team.player_count}</td>
+      <td style="white-space:nowrap;font-size:0.8rem;color:#888;">${formatDate(team.created_at)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-info" onclick="toggleDetail(${team.id})">詳情</button>
+        <button class="btn btn-danger" onclick="confirmDelete(${team.id}, '${escAttr(team.team_name)}')">刪除</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+
+    // Detail row (hidden by default)
+    const detailTr = document.createElement('tr');
+    detailTr.id = `detail-${team.id}`;
+    detailTr.className = 'detail-row';
+    detailTr.style.display = 'none';
+    detailTr.innerHTML = `
+      <td colspan="10">
+        <div class="detail-content">
+          <h4>球員名單</h4>
+          <div class="players-grid">
+            ${team.players.map((p, i) => `
+              <div class="player-chip">
+                <div class="player-chip-num">${i + 1}</div>
+                <div class="player-chip-name">${escHtml(p.name)}</div>
+                <div class="player-chip-size">${escHtml(p.tshirt)}</div>
+              </div>`).join('')}
+          </div>
+          <div style="margin-top:12px;font-size:0.82rem;color:#888;">
+            Email：${escHtml(team.captain_email)} &nbsp;|&nbsp; 報名時間：${team.created_at}
+          </div>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(detailTr);
+  });
+}
+
+/* ════════════════════════════════════════════════════════
+   Detail toggle
+════════════════════════════════════════════════════════ */
+function toggleDetail(id) {
+  const row = document.getElementById(`detail-${id}`);
+  if (!row) return;
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+
+/* ════════════════════════════════════════════════════════
+   Delete
+════════════════════════════════════════════════════════ */
+function confirmDelete(id, name) {
+  pendingDeleteId = id;
+  document.getElementById('confirmMsg').textContent =
+    `確定要刪除「${name}」這支隊伍嗎？此操作無法還原。`;
+  document.getElementById('confirmModal').classList.add('show');
+  document.getElementById('confirmDelBtn').onclick = executeDelete;
+}
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('show');
+  pendingDeleteId = null;
+}
+
+async function executeDelete() {
+  if (!pendingDeleteId) return;
+  closeModal();
+
+  try {
+    const res  = await fetch(`${API_BASE}/teams/${pendingDeleteId}`, {
+      method:  'DELETE',
+      headers: { 'X-Admin-Password': currentPassword },
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      showToast('隊伍已成功刪除', 'success');
+      loadTeams();
+    } else {
+      showToast(data.error || '刪除失敗', 'error');
+    }
+  } catch (err) {
+    showToast('網路錯誤，請重試', 'error');
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ════════════════════════════════════════════════════════
+   Export CSV
+════════════════════════════════════════════════════════ */
+function exportCSV() {
+  const url = `${API_BASE}/export`;
+  const a   = document.createElement('a');
+  a.href    = url;
+  a.setAttribute('download', '');
+
+  // Inject auth via a temporary fetch + blob approach
+  fetch(url, { headers: { 'X-Admin-Password': currentPassword } })
+    .then(res => {
+      if (!res.ok) throw new Error('匯出失敗');
+      return res.blob();
+    })
+    .then(blob => {
+      const objUrl = URL.createObjectURL(blob);
+      const link   = document.createElement('a');
+      link.href     = objUrl;
+      link.download = `basketball_teams_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(objUrl);
+      showToast('CSV 匯出成功', 'success');
+    })
+    .catch(err => {
+      showToast('匯出失敗，請重試', 'error');
+      console.error(err);
+    });
+}
+
+/* ════════════════════════════════════════════════════════
+   Utilities
+════════════════════════════════════════════════════════ */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escAttr(str) {
+  return String(str).replace(/'/g, "\\'");
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  return str.replace('T', ' ').slice(0, 16);
+}
+</script>
+</body>
+</html>
